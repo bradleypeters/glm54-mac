@@ -25,7 +25,8 @@ Measured on two M5 Ultras (256 GB, 80 GPU cores each) unless it says "estimate".
    picks, a pass at 300,000 tokens would take about a fifth less time. Estimate: 503 to 632 tok/s there.
 2. **Reserve the second Mac's cache at the start of a prompt.** It grows by 8,192 tokens at a time, and those passes take 4.38 s
    instead of 3.75. About 4% on long prompts. This one is in mlx-serve (`cluster/distributed.zig`).
-3. **Fewer reads of the scores.** The radix selection reads them four times. Keeping only the deciding bin after the first needs two.
+3. **Fewer reads of the scores.** The radix selection goes over them several times. Qwen4's own version of it in mlx-serve has a compact
+   mode for long contexts that needs fewer, but only below 2,048 picks, and GLM-5.4 picks 2,048. Raising that limit is the task.
 4. **Sum the experts in place.** A prompt's expert outputs are put back in order, widened to F32 and then summed. One kernel that adds
    them where they belong saves two sorts and most of that traffic.
 
