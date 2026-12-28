@@ -19,6 +19,9 @@ Measured on two M5 Ultras (256 GB, 80 GPU cores each) unless it says "estimate".
    agent work, or tree drafts, would show in `src/drafts.zig`'s counts.
 5. **Time the sums between the Macs.** There are 212 a pass. 50 microseconds less on each is 10 ms a round.
 
+TensorFold has Metal kernels for items 1 and 2 on GLM-5.3-Flash, and a router kernel for 1 to 16 rows. Links are in the
+[issues](https://github.com/bradleypeters/glm54-mac/issues).
+
 ## Reading (400 to 745 tok/s)
 
 1. **Share the token selector.** Both Macs score every token held, on 21 layers. If each took half of the rows and they swapped the
@@ -28,6 +31,9 @@ Measured on two M5 Ultras (256 GB, 80 GPU cores each) unless it says "estimate".
    instead of 3.75. About 4% on long prompts. This one is in mlx-serve (`cluster/distributed.zig`).
 3. **Sum the experts in place.** A prompt's expert outputs are put back in order, widened to F32 and then summed. One kernel that adds
    them where they belong saves two sorts and most of that traffic.
+
+4. **Compute while the sums travel.** mlx-serve has `prefill_halves` for this (ddalcu/mlx-serve#1926, 18.5 to 20.5% on Llama 3.1 8B) and the
+   plugin doesn't call it. Guess: 5 to 10% here.
 
 Done on December 28: scoring with DeepSeek-V4.1's layout from mlx-serve, and picks that read the scores once instead of up to four times. A
 512-row pass with 306,000 tokens held went from 182 to 152 ms on 8 layers.
