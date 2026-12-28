@@ -6,8 +6,9 @@ chats of up to 300,000 tokens. Everything is open, and the point of this page is
 | Two M5 Ultras, 256 GB each, Thunderbolt RDMA, 4 bits | |
 |---|---|
 | Reads a 13,547-token prompt | 410 tok/s |
-| Reads a 145,817-token prompt | 726 tok/s |
-| Reads a 291,714-token prompt | 634 tok/s |
+| Reads a 145,817-token prompt | 745 tok/s |
+| Reads 67,000 more tokens, up to 280,546 | 589 tok/s |
+| Reads a 291,714-token prompt (first version) | 634 tok/s |
 | Writes after a short prompt: thinking, code, prose, stories | 54, 41, 34, 29 tok/s |
 | Writes with 301,935 tokens held | 22 tok/s |
 | Next turn of a chat, after a 2,500-token answer | first word in 0.6 s |
@@ -31,12 +32,13 @@ One run each, December 27 and 28, 2026. Answer quality has not been benchmarked 
 
 ## Help wanted
 
-[ROADMAP.md](ROADMAP.md) lists what is slow, with measurements, and what should help. Each item says how to tell that it worked, so
-people and coding agents can both pick one up. GLM-5.4 itself is welcome to try.
+Pick a job from the [open issues](https://github.com/bradleypeters/glm54-mac/issues). Most need one M5 Mac, not two. [ROADMAP.md](ROADMAP.md) has
+the measurements behind them. Each one says how to tell that it worked, so people and coding agents can both take one. GLM-5.4 itself is welcome to try.
 
 ## Also on Macs
 
-[TensorFold](https://github.com/ashhart/TensorFold/pull/11570) runs the 8-bit release on two 512 GB Macs. We have not compared the two.
+[TensorFold](https://github.com/ashhart/TensorFold/pull/11570) runs the 8-bit release on two 512 GB Macs. We have not compared the two. [MLX-VLM](https://github.com/Neywa-Labs/mlx-vlm/pull/3048) is
+adding the model too.
 
 ## Credits
 

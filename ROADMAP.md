@@ -9,7 +9,7 @@ Measured on two M5 Ultras (256 GB, 80 GPU cores each) unless it says "estimate".
 
 1. **Use the whole GPU for a round's attention.** `src/sparse.zig` launches one threadgroup a row, so a round of eight rows occupies
    8 of 80 cores. Splitting each row's 2,048 keys over 8 to 16 groups and joining the parts would fill it. Estimate: 25 to 40%
-   faster writing in long chats. Done when: `GLM54_BENCH_LONG=300000` shows less than today's 14.5 ms for 8 rows.
+   faster writing in long chats. Done when: `GLM54_BENCH_LONG=300000` shows less than today's 13.9 ms for 8 rows.
 2. **Read each expert once a round.** Eight rows pick 64 experts, of which 40 are different on average (579,169 windows of recorded
    text). `q4k_gateup.metal` and `q4k_down_rows.metal` read all 64. Grouping rows by expert would read 37% less.
    Done when: 8 rows with 64 tokens held take less than 9.5 ms.
@@ -19,16 +19,18 @@ Measured on two M5 Ultras (256 GB, 80 GPU cores each) unless it says "estimate".
    agent work, or tree drafts, would show in `src/drafts.zig`'s counts.
 5. **Time the sums between the Macs.** There are 212 a pass. 50 microseconds less on each is 10 ms a round.
 
-## Reading (400 to 730 tok/s)
+## Reading (400 to 745 tok/s)
 
 1. **Share the token selector.** Both Macs score every token held, on 21 layers. If each took half of the rows and they swapped the
-   picks, a pass at 300,000 tokens would take about a fifth less time. Estimate: 503 to 632 tok/s there.
+   picks, a pass at 300,000 tokens would take about a fifth less time. Estimate: 503 to 632 tok/s
+   there, made before December 28's faster scoring, so the gain is smaller now.
 2. **Reserve the second Mac's cache at the start of a prompt.** It grows by 8,192 tokens at a time, and those passes take 4.38 s
    instead of 3.75. About 4% on long prompts. This one is in mlx-serve (`cluster/distributed.zig`).
-3. **Fewer reads of the scores.** The radix selection goes over them several times. Qwen4's own version of it in mlx-serve has a compact
-   mode for long contexts that needs fewer, but only below 2,048 picks, and GLM-5.4 picks 2,048. Raising that limit is the task.
-4. **Sum the experts in place.** A prompt's expert outputs are put back in order, widened to F32 and then summed. One kernel that adds
+3. **Sum the experts in place.** A prompt's expert outputs are put back in order, widened to F32 and then summed. One kernel that adds
    them where they belong saves two sorts and most of that traffic.
+
+Done on December 28: scoring with DeepSeek-V4.1's layout from mlx-serve, and picks that read the scores once instead of up to four times. A
+512-row pass with 306,000 tokens held went from 182 to 152 ms on 8 layers.
 
 ## Memory
 
