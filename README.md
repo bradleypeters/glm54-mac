@@ -1,0 +1,52 @@
+# GLM-5.4 on Macs
+
+[GLM-5.4](https://huggingface.co/zai-org/GLM-5.4) (Z.AI's loop transformer) running at 4 bits on two 256 GB Mac Studios, with
+chats of up to 300,000 tokens. Everything is open, and the point of this page is to get more people working on it.
+
+| Two M5 Ultras, 256 GB each, Thunderbolt RDMA, 4 bits | |
+|---|---|
+| Reads a 13,547-token prompt | 410 tok/s |
+| Reads a 145,817-token prompt | 726 tok/s |
+| Reads a 291,714-token prompt | 634 tok/s |
+| Writes after a short prompt: thinking, code, prose, stories | 54, 41, 34, 29 tok/s |
+| Writes with 301,935 tokens held | 22 tok/s |
+| Next turn of a chat, after a 2,500-token answer | first word in 0.6 s |
+| Weights on each Mac | 203 GiB |
+
+One run each, December 27 and 28, 2026. Answer quality has not been benchmarked here. Greedy text can differ between runs.
+
+## The pieces
+
+| Piece | What it does | Where |
+|---|---|---|
+| `glm54_tp` | The model, its Metal kernels, both drafters and the tools that make a pack | add-on for [mlx-serve](https://github.com/ddalcu/mlx-serve), draft pull request [CommunityServe/plugins#147](https://github.com/CommunityServe/plugins/pull/147), code on [this branch](https://github.com/bradleypeters/plugins/tree/add-glm54_tp/plugins/glm54_tp) |
+| Server patch | Two Macs keep a chat's prompt and answer for the next turn, without a second copy | draft pull request [ddalcu/mlx-serve#2151](https://github.com/ddalcu/mlx-serve/pull/2151), code on [this branch](https://github.com/bradleypeters/mlx-serve/tree/pr-tensor-prompts) |
+| Weights | llama.cpp's Q4_K_M of GLM-5.4, repacked without quantizing again | made with `tools/from_gguf.py` and `tools/block_scales.py` in the add-on |
+
+## What you need
+
+- Two Macs with 256 GB each, M5 Ultra for these speeds, joined by a Thunderbolt cable with RDMA on.
+- One Mac with 512 GB should hold the whole model. The add-on supports it, and as far as we know nobody has tried: please do, and say how it went.
+- No such Mac? The kernels can be timed and improved on a few layers. See "Work on it with one Mac" in [ROADMAP.md](ROADMAP.md).
+
+## Help wanted
+
+[ROADMAP.md](ROADMAP.md) lists what is slow, with measurements, and what should help. Each item says how to tell that it worked, so
+people and coding agents can both pick one up. GLM-5.4 itself is welcome to try.
+
+## Also on Macs
+
+[TensorFold](https://github.com/ashhart/TensorFold/pull/11570) runs the 8-bit release on two 512 GB Macs. We have not compared the two.
+
+## Credits
+
+Z.AI for the model. Red Hat for the [DFlash 2 drafter](https://huggingface.co/RedHatAI/GLM-5.4-DFlash2). David Dalcu's
+[mlx-serve](https://github.com/ddalcu/mlx-serve), which this runs on. [oMLX](https://github.com/jundot/omlx), whose M5 kernels ours
+come from. Thomas Rosenstein's [two-Mac plugins](https://github.com/thoro/mlx-serve-plugins), which this one's split
+follows. llama.cpp for the Q4_K format, and Xylolabs for the
+[importance-matrix GGUF](https://huggingface.co/Xylolabs/GLM-5.4-GGUF). Apple's MLX.
+
+The code was written with Claude Opus 5.6 and reviewed by GPT-6.3 Astra and Gemini 4 Neon.
+
+The text here is MIT licensed. GLM-5.4's weights have [their own license](https://huggingface.co/zai-org/GLM-5.4/blob/main/LICENSE), and so
+does each project above.
