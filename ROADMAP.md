@@ -19,6 +19,10 @@ Measured on two M5 Ultras (256 GB, 80 GPU cores each) unless it says "estimate".
 TensorFold has a Metal kernel for item 1 on GLM-5.3-Flash, and a router kernel for 1 to 16 rows. Links are in the
 [issues](https://github.com/bradleypeters/glm54-mac/issues).
 
+5. **Copy longer runs from the text.** The add-on takes no copies from the chat while the block drafter is on, and a round stops at 8 rows. Estimate for
+   edits of a file: from 61 to 80 to 89 tok/s. It needs item 1 first.
+6. **Judge sampled guesses as a block.** Estimate: 3 to 8% at temperature 1, with the same distribution of answers.
+
 Done on December 28: a round's attention uses the whole GPU. A row's 2,048 keys are shared among up to 17 threadgroups and the parts joined.
 Eight rows through 8 real layers with 300,000 tokens held went from 13.9 to 11.7 ms, and a round of a long chat from 100 to 109 ms to about 86. That is
 less than the 25 to 40% we guessed.
@@ -35,6 +39,11 @@ less than the 25 to 40% we guessed.
 
 4. **Compute while the sums travel.** mlx-serve has `prefill_halves` for this (ddalcu/mlx-serve#1926, 18.5 to 20.5% on Llama 3.1 8B) and the
    plugin doesn't call it. Guess: 5 to 10% here.
+
+5. **8-bit activations for a prompt's experts.** Someone measured 27% for Qwen3.8-27B on an M5 Ultra. Estimate here: 11 to 26%, if the experts take a
+   quarter of a pass. Time that first. Answers change slightly, so it needs a quality test.
+6. **Reuse a saved prompt from any point.** We're building this one. The loop's second cycle keeps a window of 128 rows, so a saved chat can only be cut
+   back near its end or its prompt's end. A new chat that shares 19,682 tokens of instructions with an old one reads them again, about 24 s.
 
 Done on December 28: scoring with DeepSeek-V4.1's layout from mlx-serve, and picks that read the scores once instead of up to four times. A
 512-row pass with 306,000 tokens held went from 182 to 152 ms on 8 layers.

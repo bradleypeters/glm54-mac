@@ -14,7 +14,7 @@ chats of up to 300,000 tokens. Everything is open, and the point of this page is
 | Next turn of a chat, after a 2,500-token answer | first word in 0.6 s |
 | Weights on each Mac | 203 GiB |
 
-One run each, December 27 and 28, 2026. Answer quality has not been benchmarked here. Greedy text can differ between runs.
+One run each, December 27 and 28, 2026. Greedy text can differ between runs.
 This table said 410 tok/s for a 13,547-token prompt before. That was probably measured while the server was still timing itself after a load.
 
 ## The pieces
@@ -23,6 +23,7 @@ This table said 410 tok/s for a 13,547-token prompt before. That was probably me
 |---|---|---|
 | `glm54_tp` | The model, its Metal kernels, both drafters and the tools that make a pack | add-on for [mlx-serve](https://github.com/ddalcu/mlx-serve), draft pull request [CommunityServe/plugins#147](https://github.com/CommunityServe/plugins/pull/147), code on [this branch](https://github.com/bradleypeters/plugins/tree/add-glm54_tp/plugins/glm54_tp) |
 | Server patch | Two Macs keep a chat's prompt and answer for the next turn, without a second copy | draft pull request [ddalcu/mlx-serve#2151](https://github.com/ddalcu/mlx-serve/pull/2151), code on [this branch](https://github.com/bradleypeters/mlx-serve/tree/pr-tensor-prompts) |
+| Start script | Starts and stops the pair, with what we learned about the link | [scripts/start-pair.sh](scripts/start-pair.sh) |
 | Weights | llama.cpp's Q4_K_M of GLM-5.4, repacked without quantizing again | made with `tools/from_gguf.py` and `tools/block_scales.py` in the add-on |
 
 ## What you need
@@ -30,6 +31,18 @@ This table said 410 tok/s for a 13,547-token prompt before. That was probably me
 - Two Macs with 256 GB each, M5 Ultra for these speeds, joined by a Thunderbolt cable with RDMA on.
 - One Mac with 512 GB should hold the whole model. The add-on supports it, and as far as we know nobody has tried: please do, and say how it went.
 - No such Mac? The kernels can be timed and improved on a few layers. See "Work on it with one Mac" in [ROADMAP.md](ROADMAP.md).
+
+## How good are the answers
+
+A small test on December 28, 2026, at 4 bits and full reasoning. We asked GLM-5.4 and DeepSeek V4.1 Flash (MXFP4), on the same two Macs, the same 40 questions.
+
+- 14 tasks with a checkable answer, each asked twice: GLM got 26 of 28 fully right, DeepSeek 27. In coding it was 6 of 8 against 8 of 8. SQL and
+  reasoning problems were all right for both. On questions about a 24,000-token log GLM got 6 of 6, DeepSeek 5.
+- 26 writing and judgment tasks, compared blind and in both orders by two other models: GPT-6.3 Astra mostly preferred DeepSeek, Gemini mostly
+  preferred GLM.
+
+That is one answer for each writing task, AI judges only, and no work with tools. It doesn't compare the 4-bit version with the full model:
+[that one is open](https://github.com/bradleypeters/glm54-mac/issues/6).
 
 ## Help wanted
 
