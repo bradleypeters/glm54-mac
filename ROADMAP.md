@@ -5,24 +5,25 @@ File names are in the add-on, [`glm54_tp`](https://github.com/bradleypeters/plug
 Measured on two M5 Ultras (256 GB, 80 GPU cores each) unless it says "estimate". A "visit" is one run of a layer: GLM-5.4's 78 layers make
 106 visits, because 28 of them run twice. A "round" is one step of writing: a token and up to seven guesses, checked together.
 
-## Writing (22 to 54 tok/s, about 100 ms a round in a long chat)
+## Writing (28 to 54 tok/s, 86 to 91 ms a round in a long chat)
 
-1. **Use the whole GPU for a round's attention.** `src/sparse.zig` launches one threadgroup a row, so a round of eight rows occupies
-   8 of 80 cores. Splitting each row's 2,048 keys over 8 to 16 groups and joining the parts would fill it. Estimate: 25 to 40%
-   faster writing in long chats. Done when: `GLM54_BENCH_LONG=300000` shows less than today's 13.9 ms for 8 rows.
-2. **Read each expert once a round.** Eight rows pick 64 experts, of which 40 are different on average (579,169 windows of recorded
+1. **Read each expert once a round.** Eight rows pick 64 experts, of which 40 are different on average (579,169 windows of recorded
    text). `q4k_gateup.metal` and `q4k_down_rows.metal` read all 64. Grouping rows by expert would read 37% less.
    Done when: 8 rows with 64 tokens held take less than 9.5 ms.
-3. **Fuse the router for several rows.** `routerRows` makes a product for each row, about 800 launches a round.
+2. **Fuse the router for several rows.** `routerRows` makes a product for each row, about 800 launches a round.
    Estimate: 5 to 8 ms a round.
-4. **Accept more guesses.** Another half token kept a round is worth as much as 15 ms. A drafter trained on what GLM-5.4 writes in
+3. **Accept more guesses.** Another half token kept a round is worth as much as 15 ms. A drafter trained on what GLM-5.4 writes in
    agent work, or tree drafts, would show in `src/drafts.zig`'s counts.
-5. **Time the sums between the Macs.** There are 212 a pass. 50 microseconds less on each is 10 ms a round.
+4. **Time the sums between the Macs.** There are 212 a pass. 50 microseconds less on each is 10 ms a round.
 
-TensorFold has Metal kernels for items 1 and 2 on GLM-5.3-Flash, and a router kernel for 1 to 16 rows. Links are in the
+TensorFold has a Metal kernel for item 1 on GLM-5.3-Flash, and a router kernel for 1 to 16 rows. Links are in the
 [issues](https://github.com/bradleypeters/glm54-mac/issues).
 
-## Reading (400 to 745 tok/s)
+Done on December 28: a round's attention uses the whole GPU. A row's 2,048 keys are shared among up to 17 threadgroups and the parts joined.
+Eight rows through 8 real layers with 300,000 tokens held went from 13.9 to 11.7 ms, and a round of a long chat from 100 to 109 ms to about 86. That is
+less than the 25 to 40% we guessed.
+
+## Reading (610 to 787 tok/s)
 
 1. **Share the token selector.** Both Macs score every token held, on 21 layers. If each took half of the rows and they swapped the
    picks, a pass at 300,000 tokens would take about a fifth less time. Estimate: 503 to 632 tok/s

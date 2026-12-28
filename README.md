@@ -5,16 +5,17 @@ chats of up to 300,000 tokens. Everything is open, and the point of this page is
 
 | Two M5 Ultras, 256 GB each, Thunderbolt RDMA, 4 bits | |
 |---|---|
-| Reads a 13,547-token prompt | 410 tok/s |
-| Reads a 145,817-token prompt | 745 tok/s |
-| Reads 67,000 more tokens, up to 280,546 | 589 tok/s |
+| Reads a 12,066-token prompt | 787 tok/s |
+| Reads a 136,475-token prompt | 737 tok/s |
+| Reads 123,264 more tokens, up to 259,739 | 610 tok/s |
 | Reads a 291,714-token prompt (first version) | 634 tok/s |
-| Writes after a short prompt: thinking, code, prose, stories | 54, 41, 34, 29 tok/s |
-| Writes with 301,935 tokens held | 22 tok/s |
+| Writes after a short prompt (earlier build): thinking, code, prose, stories | 54, 41, 34, 29 tok/s |
+| Writes with 136,475 / 259,739 tokens held | 28 / 29 tok/s |
 | Next turn of a chat, after a 2,500-token answer | first word in 0.6 s |
 | Weights on each Mac | 203 GiB |
 
 One run each, December 27 and 28, 2026. Answer quality has not been benchmarked here. Greedy text can differ between runs.
+This table said 410 tok/s for a 13,547-token prompt before. That was probably measured while the server was still timing itself after a load.
 
 ## The pieces
 
@@ -47,6 +48,7 @@ Z.AI for the model. Red Hat for the [DFlash 2 drafter](https://huggingface.co/Re
 come from. Thomas Rosenstein's [two-Mac plugins](https://github.com/thoro/mlx-serve-plugins), which this one's split
 follows. llama.cpp for the Q4_K format, and Xylolabs for the
 [importance-matrix GGUF](https://huggingface.co/Xylolabs/GLM-5.4-GGUF). Apple's MLX.
+[TensorFold](https://github.com/ashhart/TensorFold), whose way of splitting a round's attention over the GPU ours follows.
 
 The code was written with Claude Opus 5.6 and reviewed by GPT-6.3 Astra and Gemini 4 Neon.
 
