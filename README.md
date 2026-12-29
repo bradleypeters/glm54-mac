@@ -23,7 +23,7 @@ Earlier on December 28 the same table said 787 tok/s for a short prompt and 634 
 | Piece | What it does | Where |
 |---|---|---|
 | `glm54_tp` | The model, its Metal kernels, both drafters and the tools that make a pack | add-on for [mlx-serve](https://github.com/ddalcu/mlx-serve), draft pull request [CommunityServe/plugins#147](https://github.com/CommunityServe/plugins/pull/147), code on [this branch](https://github.com/bradleypeters/plugins/tree/add-glm54_tp/plugins/glm54_tp) |
-| Server patch | Two Macs keep a chat's prompt and answer for the next turn, without a second copy, and a new chat reuses the start it shares with an old one | draft pull request [ddalcu/mlx-serve#2151](https://github.com/ddalcu/mlx-serve/pull/2151), code on [this branch](https://github.com/bradleypeters/mlx-serve/tree/pr-tensor-prompts) |
+| Server patches | Two Macs keep a chat's prompt and answer for the next turn, without a second copy. On top of that, a new chat reuses the start it shares with an old one | draft pull requests [ddalcu/mlx-serve#2151](https://github.com/ddalcu/mlx-serve/pull/2151) and [ddalcu/mlx-serve#2159](https://github.com/ddalcu/mlx-serve/pull/2159), code of both on [this branch](https://github.com/bradleypeters/mlx-serve/tree/pr-tensor-prompt-marks) |
 | Start script | Starts and stops the pair, with what we learned about the link | [scripts/start-pair.sh](scripts/start-pair.sh) |
 | Weights | llama.cpp's Q4_K_M of GLM-5.4, repacked without quantizing again | made with `tools/from_gguf.py` and `tools/block_scales.py` in the add-on |
 
