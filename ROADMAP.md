@@ -5,25 +5,32 @@ File names are in the add-on, [`glm54_tp`](https://github.com/bradleypeters/plug
 Measured on two M5 Ultras (256 GB, 80 GPU cores each) unless it says "estimate". A "visit" is one run of a layer: GLM-5.4's 78 layers make
 106 visits, because 28 of them run twice. A "round" is one step of writing: a token and up to seven guesses, checked together.
 
-## Writing (28 to 54 tok/s, 86 to 91 ms a round in a long chat)
+## Writing (28 to 72 tok/s, 57 to 101 ms a round after a short prompt)
 
-1. **Read each expert once a round.** Eight rows pick 64 experts, of which 40 are different on average (579,169 windows of recorded
-   text). `q4k_gateup.metal` and `q4k_down_rows.metal` read all 64. Grouping rows by expert would read 37% less.
-   Done when: 8 rows with 64 tokens held take less than 9.5 ms.
-2. **Fuse the router for several rows.** `routerRows` makes a product for each row, about 800 launches a round.
+1. **Fuse the router for several rows.** `routerRows` makes a product for each row, about 800 launches a round.
    Estimate: 5 to 8 ms a round.
-3. **Accept more guesses.** Another half token kept a round is worth as much as 15 ms. A drafter trained on what GLM-5.4 writes in
+2. **Accept more guesses.** Another half token kept a round is worth as much as 15 ms. A drafter trained on what GLM-5.4 writes in
    agent work, or tree drafts, would show in `src/drafts.zig`'s counts.
-4. **Time the sums between the Macs.** There are 212 a pass. 50 microseconds less on each is 10 ms a round.
+3. **Time the sums between the Macs.** There are 212 a pass. 50 microseconds less on each is 10 ms a round.
+4. **Copy longer runs from the text.** The add-on takes no copies from the chat while the block drafter is on, and a round stops at 8 rows. Estimate for
+   edits of a file: from 61 to 80 to 89 tok/s, made before experts were read once a round.
+   Edits now write at 72.
+5. **Judge sampled guesses as a block.** Estimate: 3 to 8% at temperature 1, with the same distribution of answers.
 
-TensorFold has a Metal kernel for item 1 on GLM-5.3-Flash, and a router kernel for 1 to 16 rows. Links are in the
-[issues](https://github.com/bradleypeters/glm54-mac/issues).
+TensorFold has a router kernel for 1 to 16 rows, for item 1. Links are in the [issues](https://github.com/bradleypeters/glm54-mac/issues).
 
-5. **Copy longer runs from the text.** The add-on takes no copies from the chat while the block drafter is on, and a round stops at 8 rows. Estimate for
-   edits of a file: from 61 to 80 to 89 tok/s. It needs item 1 first.
-6. **Judge sampled guesses as a block.** Estimate: 3 to 8% at temperature 1, with the same distribution of answers.
+Done on December 28: each expert is read once a round. Eight rows pick 64 experts, of which about 40 are different. The idea is TensorFold's.
 
-Done on December 28: a round's attention uses the whole GPU. A row's 2,048 keys are shared among up to 17 threadgroups and the parts joined.
+| | 2 rows | 4 rows | 8 rows |
+|---|---|---|---|
+| Expert step, µs a visit, picks of real text | 237 to 193 | 395 to 311 | 673 to 547 |
+| 8 real layers on one Mac, ms | 5.8 to 5.5 | 7.7 to 7.2 | 10.5 to 9.6 |
+
+- On the whole model a round of the same size takes 6% less time (4 to 8%). Over eight kinds of text, four runs each, writing went from 40.1 to 42.9 tok/s.
+- No gain from: four SIMD groups a threadgroup instead of two, two or four rows of the output in one SIMD group, scales unpacked once per 32 weights.
+- The step reads at roughly 80% of the memory's speed up to four rows and 67% at eight. So there's some left at eight.
+
+Also done: a round's attention uses the whole GPU. A row's 2,048 keys are shared among up to 17 threadgroups and the parts joined.
 Eight rows through 8 real layers with 300,000 tokens held went from 13.9 to 11.7 ms, and a round of a long chat from 100 to 109 ms to about 86. That is
 less than the 25 to 40% we guessed.
 

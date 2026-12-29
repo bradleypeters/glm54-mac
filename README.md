@@ -9,13 +9,13 @@ chats of up to 300,000 tokens. Everything is open, and the point of this page is
 | Reads a 136,459-token prompt (a build before the last change) | 983 tok/s |
 | Reads 123,264 more tokens, up to 259,739 (a build before the last change) | 846 tok/s |
 | Reads a 296,834-token prompt | 912 tok/s |
-| Writes after a short prompt (earlier build): thinking, code, prose, stories | 54, 41, 34, 29 tok/s |
-| Writes with 136,475 / 259,739 tokens held | 28 / 29 tok/s |
+| Writes after a short prompt: edit of a file, thinking, Python, essay, story | 72, 59, 46, 41, 35 tok/s |
+| Writes with 136,475 / 259,739 tokens held (a build before the last change) | 28 / 29 tok/s |
 | Next turn of a chat, after a 2,500-token answer | first word in 0.6 s |
 | New chat that shares 19,650 tokens of instructions with an old one | first word in 0.6 to 1.8 s, 19 s without reuse |
 | Weights on each Mac | 203 GiB |
 
-One run each, December 27 and 28, 2026. Greedy text can differ between runs.
+December 27 and 28, 2026. One run each, but four for writing after a short prompt. Greedy text can differ between runs.
 Earlier on December 28 the same table said 787 tok/s for a short prompt and 634 for the longest. [ROADMAP.md](ROADMAP.md) says what changed.
 
 ## The pieces
@@ -62,7 +62,8 @@ Z.AI for the model. Red Hat for the [DFlash 2 drafter](https://huggingface.co/Re
 come from. Thomas Rosenstein's [two-Mac plugins](https://github.com/thoro/mlx-serve-plugins), which this one's split
 follows. llama.cpp for the Q4_K format, and Xylolabs for the
 [importance-matrix GGUF](https://huggingface.co/Xylolabs/GLM-5.4-GGUF). Apple's MLX.
-[TensorFold](https://github.com/ashhart/TensorFold), whose way of splitting a round's attention over the GPU ours follows.
+[TensorFold](https://github.com/ashhart/TensorFold), whose way of splitting a round's attention over the GPU ours follows, and its
+way of reading each expert once a round. cantkow on GitHub told us what to watch for in the second.
 
 The code was written with Claude Opus 5.6 and reviewed by GPT-6.3 Astra and Gemini 4 Neon.
 
