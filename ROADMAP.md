@@ -27,25 +27,37 @@ Done on December 28: a round's attention uses the whole GPU. A row's 2,048 keys 
 Eight rows through 8 real layers with 300,000 tokens held went from 13.9 to 11.7 ms, and a round of a long chat from 100 to 109 ms to about 86. That is
 less than the 25 to 40% we guessed.
 
-## Reading (610 to 787 tok/s)
+## Reading (846 to 1,074 tok/s)
 
-1. **Share the token selector.** Both Macs score every token held, on 21 layers. If each took half of the rows and they swapped the
-   picks, a pass at 300,000 tokens would take about a fifth less time. Estimate: 503 to 632 tok/s
-   there, made before December 28's faster scoring, so the gain is smaller now.
-2. **Reserve the second Mac's cache at the start of a prompt.** It grows by 8,192 tokens at a time, and those passes take 4.38 s
-   instead of 3.75. About 4% on long prompts. This one is in mlx-serve (`cluster/distributed.zig`).
-3. **Sum the experts in place.** A prompt's expert outputs are put back in order, widened to F32 and then summed. One kernel that adds
-   them where they belong saves two sorts and most of that traffic.
-
-4. **Compute while the sums travel.** mlx-serve has `prefill_halves` for this (ddalcu/mlx-serve#1926, 18.5 to 20.5% on Llama 3.1 8B) and the
-   plugin doesn't call it. Guess: 5 to 10% here.
-
-5. **8-bit activations for a prompt's experts.** Someone measured 27% for Qwen3.8-27B on an M5 Ultra. Estimate here: 11 to 26%, if the experts take a
+1. **8-bit activations for a prompt's experts.** Someone measured 27% for Qwen3.8-27B on an M5 Ultra. Estimate here: 11 to 26%, if the experts take a
    quarter of a pass. Time that first. Answers change slightly, so it needs a quality test.
-6. **Reuse a saved prompt from any point.** We're building this one. The loop's second cycle keeps a window of 128 rows, so a saved chat can only be cut
-   back near its end or its prompt's end. A new chat that shares 19,682 tokens of instructions with an old one reads them again, about 24 s.
+2. **Score tokens in 16 bits, with wider tiles.** Estimate: 5 to 7% at 260,000 tokens held.
+3. **Carry the halves of a pass into the next layer.** They are joined after every layer now, and the GPU waits there. Estimate: 3%.
+4. **Reserve the second Mac's cache at the start of a prompt.** It grows by 8,192 tokens at a time. With 2,048 rows a pass those passes took 4.38 s
+   instead of 3.75. We haven't timed it with wide passes. This one is in mlx-serve (`cluster/distributed.zig`).
+5. **Find out why the width of a pass changes the scores.** On six questions the first token's scores moved by 0.23 to 1.33 (natural log) between passes
+   of 2,048 and 8,192 rows. In two of the six the first choice changed. That's more than the tests on a tiny model led us to expect.
 
-Done on December 28: scoring with DeepSeek-V4.1's layout from mlx-serve, and picks that read the scores once instead of up to four times. A
+Done on December 28, in tok/s on two Macs, one run each:
+
+| Build | 12,049 tokens | 39,266 tokens |
+|---|---|---|
+| Before | 817 | 818 |
+| Experts summed in place, and the token selector shared | 893 | 889 |
+| 4,096 rows a pass instead of 2,048 | 965 | 969 |
+| 8,192 rows a pass | 1,015 | 1,009 |
+| Computing half a pass while the other half's sum travels | 1,043 | 1,039 |
+| Next-token scores for a prompt's last row only | 1,074 | 1,074 |
+
+- Every pass reads each layer's experts once, 2.6 GB on each Mac, so wide passes cost less a token. They fit only after we freed each layer's rows sooner.
+- Halves read the experts twice. They lost 7% at 2,048 rows, were even at 4,096 and gained 3% at 8,192, so they start at 6,144. We had guessed 5 to 10%.
+- Sharing the selector starts at 32,768 tokens held. At 136,459 tokens it took reading from 913 to 983 tok/s.
+
+Also done: a new chat reuses the start it shares with an old one. The loop's second cycle keeps a window of 128 rows, so a saved chat could only be cut back
+near its end. Now the server copies those windows every 2,048 tokens as it reads (further apart in long prompts), 38.6 MB each on each Mac, and resumes at the last
+copy before the two chats part. This is in the server patch. A chat near 297,000 tokens saves its prompt but not its last answer: that was 79 MB over the budget.
+
+Also done: scoring with DeepSeek-V4.1's layout from mlx-serve, and picks that read the scores once instead of up to four times. A
 512-row pass with 306,000 tokens held went from 182 to 152 ms on 8 layers.
 
 ## Memory

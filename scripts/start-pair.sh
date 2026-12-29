@@ -29,7 +29,8 @@ PORT=${PORT:-8093}
 API_KEY=${API_KEY:-local}
 LOG=${LOG:-$HOME/glm54-pair.log}
 CTX=${CTX:-307200}                            # what two 256 GB Macs hold
-FLAGS=${FLAGS:---ctx-size $CTX --timeout 900 --max-concurrent 1 --prefix-cache-entries 4 --wired-margin-gib 2 --os-reserve-gib 2}
+FLAGS=${FLAGS:---ctx-size $CTX --timeout 900 --max-concurrent 1 --prefix-cache-entries 32 --wired-margin-gib 2 --os-reserve-gib 2 --prefill-chunk ${CHUNK:-8192}}   # wide passes read faster
+export MLX_SERVE_TP_PREFILL_OVERLAP=${MLX_SERVE_TP_PREFILL_OVERLAP:-1}   # compute half of a pass while the other half's sum travels
 WLOG=glm54-pair-worker.log
 SSH="ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=30 -o ServerAliveCountMax=10"
 

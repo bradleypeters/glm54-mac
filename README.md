@@ -5,24 +5,25 @@ chats of up to 300,000 tokens. Everything is open, and the point of this page is
 
 | Two M5 Ultras, 256 GB each, Thunderbolt RDMA, 4 bits | |
 |---|---|
-| Reads a 12,066-token prompt | 787 tok/s |
-| Reads a 136,475-token prompt | 737 tok/s |
-| Reads 123,264 more tokens, up to 259,739 | 610 tok/s |
-| Reads a 291,714-token prompt (first version) | 634 tok/s |
+| Reads a 12,049-token or a 39,266-token prompt | 1,074 tok/s |
+| Reads a 136,459-token prompt (a build before the last change) | 983 tok/s |
+| Reads 123,264 more tokens, up to 259,739 (a build before the last change) | 846 tok/s |
+| Reads a 296,834-token prompt | 912 tok/s |
 | Writes after a short prompt (earlier build): thinking, code, prose, stories | 54, 41, 34, 29 tok/s |
 | Writes with 136,475 / 259,739 tokens held | 28 / 29 tok/s |
 | Next turn of a chat, after a 2,500-token answer | first word in 0.6 s |
+| New chat that shares 19,650 tokens of instructions with an old one | first word in 0.6 to 1.8 s, 19 s without reuse |
 | Weights on each Mac | 203 GiB |
 
 One run each, December 27 and 28, 2026. Greedy text can differ between runs.
-This table said 410 tok/s for a 13,547-token prompt before. That was probably measured while the server was still timing itself after a load.
+Earlier on December 28 the same table said 787 tok/s for a short prompt and 634 for the longest. [ROADMAP.md](ROADMAP.md) says what changed.
 
 ## The pieces
 
 | Piece | What it does | Where |
 |---|---|---|
 | `glm54_tp` | The model, its Metal kernels, both drafters and the tools that make a pack | add-on for [mlx-serve](https://github.com/ddalcu/mlx-serve), draft pull request [CommunityServe/plugins#147](https://github.com/CommunityServe/plugins/pull/147), code on [this branch](https://github.com/bradleypeters/plugins/tree/add-glm54_tp/plugins/glm54_tp) |
-| Server patch | Two Macs keep a chat's prompt and answer for the next turn, without a second copy | draft pull request [ddalcu/mlx-serve#2151](https://github.com/ddalcu/mlx-serve/pull/2151), code on [this branch](https://github.com/bradleypeters/mlx-serve/tree/pr-tensor-prompts) |
+| Server patch | Two Macs keep a chat's prompt and answer for the next turn, without a second copy, and a new chat reuses the start it shares with an old one | draft pull request [ddalcu/mlx-serve#2151](https://github.com/ddalcu/mlx-serve/pull/2151), code on [this branch](https://github.com/bradleypeters/mlx-serve/tree/pr-tensor-prompts) |
 | Start script | Starts and stops the pair, with what we learned about the link | [scripts/start-pair.sh](scripts/start-pair.sh) |
 | Weights | llama.cpp's Q4_K_M of GLM-5.4, repacked without quantizing again | made with `tools/from_gguf.py` and `tools/block_scales.py` in the add-on |
 
